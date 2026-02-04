@@ -12,8 +12,8 @@
                 $isClaimed = !empty($interview->candidate_user_id);
                 $isMine = auth()->check() && $interview->candidate_user_id === auth()->id();
 
-                // ✅ token safe fallback (works on /claim/{token}/view)
-                $token = request()->route('token') ?? request()->segment(2);
+                // ✅ Use token passed from controller (preferred)
+                $token = $token ?? request()->route('token');
 
                 $sch = $interview->schedule_at ?? $interview->scheduled_at ?? null;
                 $schText = $sch ? \Illuminate\Support\Carbon::parse($sch)->format('d M Y, h:i A') : '—';
@@ -33,14 +33,14 @@
             <div class="mt-4 flex flex-wrap gap-2">
 
                 @guest
-                    <a class="underline" href="{{ route('claim.gate', $token) }}">
+                    <a class="underline" href="{{ route('claim.gate', ['token' => $token]) }}">
                         Login / Register to continue
                     </a>
                 @endguest
 
                 @auth
                     @if(!$isClaimed)
-                        <form method="POST" action="{{ route('claim.attach', $token) }}">
+                        <form method="POST" action="{{ route('claim.attach', ['token' => $token]) }}">
                             @csrf
                             <button class="bg-black text-white px-3 py-2 rounded">
                                 Claim / Attach my account
@@ -57,7 +57,7 @@
                     @endif
 
                     @if($isMine)
-                        <form method="POST" action="{{ route('interview.present', $interview->id) }}">
+                        <form method="POST" action="{{ route('interview.present', ['id' => $interview->id]) }}">
                             @csrf
                             <button class="border px-3 py-2 rounded">
                                 I am present

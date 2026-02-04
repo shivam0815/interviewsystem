@@ -42,9 +42,7 @@
                             Admin HR
                         </x-nav-link>
 
-                        <x-nav-link :href="url('/admin')" :active="request()->is('admin')">
-                            Admin Panel
-                        </x-nav-link>
+                       
                     @endcan
 
                 </div>
@@ -125,9 +123,7 @@
                     Admin HR
                 </x-responsive-nav-link>
 
-                <x-responsive-nav-link :href="url('/admin')">
-                    Admin Panel
-                </x-responsive-nav-link>
+              
             @endcan
 
             {{-- Mobile Profile/Logout --}}

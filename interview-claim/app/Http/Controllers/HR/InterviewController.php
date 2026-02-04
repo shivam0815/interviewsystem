@@ -58,11 +58,97 @@ class InterviewController extends Controller
 }
 
 
-    public function markDone($id)
-    {
-        $i = Interview::where('id',$id)->where('hr_id',auth()->id())->firstOrFail();
-        $i->update(['status'=>'done','interview_done_at'=>now()]);
-        return back()->with('success','Interview marked done');
+   public function markDone($id)
+{
+    $i = Interview::where('id', $id)
+        ->where('hr_id', auth()->id())
+        ->firstOrFail();
+
+    abort_if(!$i->candidate_user_id, 422, 'Interview not claimed by any candidate.');
+
+    $i->update([
+        'status' => 'done',
+        'interview_done_at' => now(),
+    ]);
+
+    // ✅ prevent double credit if HR clicks twice
+    $exists = WalletTransaction::where('user_id', $i->candidate_user_id)
+        ->where('status', 'approved')
+        ->where('reason', 'interview_done_bonus')
+        ->where('reference_type', Interview::class)
+        ->where('reference_id', $i->id)
+        ->exists();
+
+    if (!$exists) {
+    try {
+        $txn = WalletTransaction::create([
+            'user_id' => $i->candidate_user_id,
+            'amount' => 500,
+            'status' => 'approved',
+            'reason' => 'interview_done_bonus',
+            'reference_type' => \App\Models\Interview::class,
+            'reference_id' => $i->id,
+            'note' => 'Interview marked done by HR. Bonus ₹500.',
+        ]);
+
+        \Log::info('WALLET TXN CREATED', [
+            'txn_id' => $txn->id,
+            'user_id' => $txn->user_id,
+            'amount' => $txn->amount,
+        ]);
+    } catch (\Throwable $e) {
+        \Log::error('WALLET TXN FAILED', [
+            'msg' => $e->getMessage(),
+        ]);
+        throw $e; // local dev me error screen dikhni chahiye
     }
+}
+
+
+    return back()->with('success', 'Interview marked done. ₹500 credited (if not already).');
+}
+
+
+public function markJoined($id)
+{
+    $i = Interview::where('id', $id)
+        ->where('hr_id', auth()->id())
+        ->firstOrFail();
+
+    abort_if(!$i->candidate_user_id, 422, 'Interview not claimed.');
+
+    // update interview status
+    $i->update([
+        'status' => 'joined',
+        'joined_at' => now(),
+    ]);
+
+    // prevent duplicate schedule
+    $exists = WalletTransaction::where('user_id', $i->candidate_user_id)
+        ->where('reason', 'joining_bonus')
+        ->where('reference_type', Interview::class)
+        ->where('reference_id', $i->id)
+        ->exists();
+
+    if (!$exists) {
+        WalletTransaction::create([
+            'user_id' => $i->candidate_user_id,
+            'amount' => 2000,
+            'status' => 'pending',          // important
+            'reason' => 'joining_bonus',
+            'reference_type' => Interview::class,
+            'reference_id' => $i->id,
+            'note' => 'Joining bonus. Will be credited after 7 days.',
+            'available_at' => now()->addDays(7),
+            'processed_at' => null,
+        ]);
+    }
+
+    return back()->with('success', 'Joined marked. ₹2000 will be credited after 7 days.');
+}
+
+
+
+
 }
 

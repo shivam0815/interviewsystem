@@ -51,6 +51,12 @@
                         @csrf
                         <button class="underline text-sm">Mark Interview Done</button>
                     </form>
+
+                   <form class="mt-1" method="POST" action="/hr/interviews/{{ $i->id }}/joined">
+    @csrf
+    <button class="underline text-sm">Mark Joined</button>
+</form>
+ 
                 </div>
             @endforeach
         </div>

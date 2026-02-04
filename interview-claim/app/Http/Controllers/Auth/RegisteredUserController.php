@@ -39,19 +39,18 @@ class RegisteredUserController extends Controller
    $user = User::create([
     'name' => $request->name,
     'phone' => $request->phone,
-    'email' => $request->email,
+    'email' => strtolower(trim($request->email)), // ✅ normalize
     'password' => Hash::make($request->password),
 
     'role' => 'candidate',
     'status' => 'approved',
 ]);
 
+event(new Registered($user));
+Auth::login($user);
 
-    event(new Registered($user));
-    Auth::login($user);
+return redirect()->intended(route('candidate.dashboard'));
 
-    // ✅ IMPORTANT: claim link etc. ke liye
-    return redirect()->intended(route('candidate.dashboard'));
 }
 
 }

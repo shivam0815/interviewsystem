@@ -74,6 +74,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/interviews', [InterviewController::class, 'index']);
         Route::post('/interviews', [InterviewController::class, 'store']);
         Route::post('/interviews/{id}/done', [InterviewController::class, 'markDone']);
+        Route::post('/interviews/{id}/joined', [InterviewController::class, 'markJoined']);
+
     });
 
     // Admin

@@ -25,9 +25,11 @@ class ClaimController extends Controller
 
         // guest -> login, then return to claim.show
         if (!auth()->check()) {
-            return redirect()->guest(route('login'))
-                ->with('url.intended', route('claim.show', $token));
-        }
+    $request = request(); // optional
+    session(['url.intended' => route('claim.gate', ['token' => $token])]);
+    return redirect()->route('login');
+}
+
 
         // ✅ EMAIL LOCK CHECK
         $userEmail = $this->normEmail(auth()->user()->email);
@@ -36,7 +38,7 @@ class ClaimController extends Controller
         abort_if($candidateEmail === '', 403, 'Candidate email not set for this interview.');
         abort_if($userEmail !== $candidateEmail, 403, 'This interview is not assigned to your email.');
 
-        return redirect()->route('claim.show', $token);
+return redirect()->route('claim.show', ['token' => $token]);
     }
 
     public function show($token)
